@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card shadow-lg p-4 border-0 rounded-4">
+        <h3 class="mb-4 text-center fw-bold text-dark">Route Traffic & ETA Analysis</h3>
+        
+        <form method="GET" class="row g-2 mb-4">
+            <div class="col-md-5">
+                <input type="text" name="from" class="form-control rounded-pill border-primary" placeholder="Start Point..." value="{{ source }}" required>
+            </div>
+            <div class="col-md-5">
+                <input type="text" name="to" class="form-control rounded-pill border-primary" placeholder="End Point..." value="{{ destination }}" required>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100 rounded-pill shadow">Calculate</button>
+            </div>
+        </form>
+
+        <div id="info-panel" class="alert alert-primary d-none rounded-3 text-center mb-3">
+            <span class="me-4"><b>Distance:</b> <span id="distance-text"></span></span>
+            <span class="me-4"><b>Travel Time:</b> <span id="eta-text"></span></span>
+            <span><b>Traffic Delay:</b> <span id="delay-text"></span></span>
+        </div>
+
+        <div id="map" style="height: 450px; width: 100%; border-radius: 15px; border: 1px solid #ddd;"></div>
+
+        <div id="description-card" class="card mt-4 border-0 shadow-sm d-none" style="background-color: #f1f8ff;">
+            <div class="card-body">
+                <h5 class="card-title text-primary"><i class="fas fa-route"></i> Trip Description</h5>
+                <hr>
+                <p id="trip-description" class="card-text text-dark" style="font-size: 1.1rem;"></p>
+                <div class="d-flex justify-content-between mt-3">
+                    <span class="badge bg-dark p-2 fs-6" id="arrival-clock"></span>
+                    <span id="traffic-badge" class="badge p-2 fs-6"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel='stylesheet' type='text/css' href='https://api.tomtom.com/maps-sdk-for-web/cdn/6.x/6.25.0/maps/maps.css'>
+<script src="https://api.tomtom.com/maps-sdk-for-web/cdn/6.x/6.25.0/maps/maps-web.min.js"></script>
+<script src="https://api.tomtom.com/maps-sdk-for-web/cdn/6.x/6.25.0/services/services-web.min.js"></script>
+
+
+
+<script>
+    const API_KEY = "{{ tomtom_key }}";
+    const loc1 = {{ loc1|default:"null"|safe }};
+    const loc2 = {{ loc2|default:"null"|safe }};
+    const srcName = "{{ source|escapejs }}";
+    const destName = "{{ destination|escapejs }}";
+
+    // Initialize Map
+    const map = tt.map({
+        key: API_KEY,
+        container: 'map',
+        center: loc1 ? loc1 : [76.2673, 9.9312], // Default Kochi
+        zoom: 12
+    });
+
+    map.on('load', function() {
+        map.showTrafficFlow(); // Shows live colored traffic lines
+        map.addControl(new tt.NavigationControl());
+
+        if (loc1 && loc2) {
+            // 1. Add Markers
+            new tt.Marker({color: 'green'}).setLngLat(loc1).addTo(map);
+            new tt.Marker({color: 'red'}).setLngLat(loc2).addTo(map);
+
+            // 2. Request Route Data
+            tt.services.calculateRoute({
+                key: API_KEY,
+                locations: `${loc1[0]},${loc1[1]}:${loc2[0]},${loc2[1]}`,
+                traffic: true
+            }).then(function(response) {
+                const geojson = response.toGeoJson();
+                const summary = geojson.features[0].properties.summary;
+
+                // Math for Summary
+                const travelMin = Math.round(summary.travelTimeInSeconds / 60);
+                const delayMin = Math.round(summary.trafficDelayInSeconds / 60);
+                const distKm = (summary.lengthInMeters / 1000).toFixed(1);
+
+                // Calculate Arrival Time
+                const arrival = new Date();
+                arrival.setSeconds(arrival.getSeconds() + summary.travelTimeInSeconds);
+                const timeStr = arrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                // Update UI Panels
+                document.getElementById('info-panel').classList.remove('d-none');
+                document.getElementById('distance-text').innerText = distKm + " km";
+                document.getElementById('eta-text').innerText = travelMin + " mins";
+                document.getElementById('delay-text').innerText = delayMin + " mins";
+
+                // Generate Description Text
+                document.getElementById('description-card').classList.remove('d-none');
+                let desc = `Your route from <b>${srcName}</b> to <b>${destName}</b> is roughly <b>${distKm} km</b> long. `;
+                
+                let badgeClass = "bg-success";
+                let status = "Smooth Flow";
+
+                if (delayMin > 3) {
+                    desc += `Currently, there is heavy traffic, causing a delay of <b>${delayMin} minutes</b>. `;
+                    badgeClass = "bg-danger";
+                    status = "Traffic Jam";
+                } else {
+                    desc += `Traffic is moving well with no major delays. `;
+                }
+                desc += `Based on current speed, you will arrive at <b>${timeStr}</b>.`;
+
+                document.getElementById('trip-description').innerHTML = desc;
+                document.getElementById('arrival-clock').innerText = "Arrive by: " + timeStr;
+                document.getElementById('traffic-badge').innerText = status;
+                document.getElementById('traffic-badge').className = "badge p-2 fs-6 " + badgeClass;
+
+                // Draw Route Line
+                map.addLayer({
+                    'id': 'route',
+                    'type': 'line',
+                    'source': { 'type': 'geojson', 'data': geojson },
+                    'paint': { 'line-color': '#007bff', 'line-width': 6 }
+                });
+
+                // Auto-fit both locations in view
+                const bounds = new tt.LngLatBounds();
+                geojson.features[0].geometry.coordinates.forEach(point => bounds.extend(point));
+                map.fitBounds(bounds, { padding: 50 });
+
+            }).catch(err => {
+                console.error("Routing Error:", err);
+                alert("Failed to calculate route. Ensure Routing API is enabled in TomTom Dashboard.");
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-4">
+        <div class="glass-card p-5 text-center">
+            <i class="fas fa-sign-out-alt fa-3x text-muted mb-4"></i>
+            <h4 class="fw-bold">Are you leaving?</h4>
+            <p class="text-muted mb-4">You are about to sign out of Travelogger.</p>
+            
+            <form action="{% url 'logout' %}" method="POST">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger w-100 rounded-pill mb-2">Confirm Logout</button>
+                <a href="{% url 'index' %}" class="btn btn-light w-100 rounded-pill border">Stay Logged In</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

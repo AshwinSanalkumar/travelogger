@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* --- Modern Design System --- */
+    :root {
+        --navy: #0f172a;
+        --soft-blue: #f8fafc;
+    }
+
+    body {
+        background-color: #fff;
+        color: var(--navy);
+    }
+
+    .font-black { font-weight: 900; }
+    .tracking-tight { letter-spacing: -0.04em; }
+
+    /* Glass Card Styling */
+    .glass-card {
+        background: white;
+        border: 1px solid #f1f5f9;
+        border-radius: 2.5rem;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden; /* Fixes the large icon overlap issue */
+        z-index: 1;
+    }
+
+    .glass-card:hover {
+        transform: translateY(-12px);
+        box-shadow: 0 30px 60px -12px rgba(0,0,0,0.08);
+        border-color: #e2e8f0;
+    }
+
+    /* Fixed Watermark Icons */
+    .watermark-icon {
+        position: absolute;
+        right: -15px;
+        bottom: -15px;
+        font-size: 9rem;
+        opacity: 0.04; /* Very subtle background detail */
+        transform: rotate(-15deg);
+        pointer-events: none;
+        z-index: -1;
+        transition: all 0.4s ease;
+    }
+
+    .glass-card:hover .watermark-icon {
+        transform: rotate(0deg) scale(1.1);
+        opacity: 0.07;
+    }
+
+    /* Premium Buttons */
+    .btn-premium {
+        padding: 0.8rem 1.5rem;
+        border-radius: 1.2rem;
+        font-weight: 800;
+        font-size: 0.85rem;
+        letter-spacing: 0.02em;
+        transition: all 0.2s ease;
+    }
+
+    .btn-premium:active {
+        transform: scale(0.96);
+    }
+
+    /* Hero Badge */
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 16px;
+        background: #eff6ff;
+        color: #2563eb;
+        border-radius: 100px;
+        font-size: 11px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+    }
+
+    .icon-box {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+</style>
+
+<div class="container py-5">
+    
+    <div class="py-5 text-center mt-4">
+        <div class="hero-badge mb-4 animate__animated animate__fadeInDown">
+            <i class="fas fa-sparkles"></i> Rated #1 Travel Safety App
+        </div>
+        <h1 class="display-3 font-black tracking-tight text-navy mb-3">
+            Your Global Safety <br />
+            <span class="text-primary italic" style="font-family: serif; font-style: italic; font-weight: 300;">Command.</span>
+        </h1>
+        <p class="lead text-muted mx-auto mb-5" style="max-width: 650px; font-weight: 500; line-height: 1.7;">
+            Track your journey, monitor the skies, and keep your loved ones informed—all from one secure, high-performance dashboard.
+        </p>
+    </div>
+
+    <div class="row g-4 mb-5">
+        
+        <div class="col-md-4">
+            <div class="glass-card p-5 h-100">
+                <div class="icon-box bg-primary text-white">
+                    <i class="fas fa-plane-departure"></i>
+                </div>
+                <h4 class="font-black text-navy mb-3">Flight Status</h4>
+                <p class="text-muted mb-4 small fw-medium">Check live updates on delays, gate changes, and arrival times with precision data.</p>
+                <a href="{% url 'flight_search' %}" class="btn btn-dark btn-premium w-100 position-relative" style="z-index: 2;">
+                    Track Flight <i class="fas fa-arrow-right ms-2" style="font-size: 0.7rem;"></i>
+                </a>
+                <i class="fas fa-plane watermark-icon"></i>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="glass-card p-5 h-100">
+                <div class="icon-box bg-info text-white">
+                    <i class="fas fa-cloud-sun-rain"></i>
+                </div>
+                <h4 class="font-black text-navy mb-3">Local Weather</h4>
+                <p class="text-muted mb-4 small fw-medium">Real-time local forecasts and atmospheric alerts to help you prepare for arrival.</p>
+                <a href="{% url 'weather' %}" class="btn btn-outline-info btn-premium w-100 position-relative" style="z-index: 2;">
+                    Check Weather
+                </a>
+                <i class="fas fa-wind watermark-icon"></i>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="glass-card p-5 h-100 border-danger-subtle bg-white shadow-sm">
+                <div class="icon-box bg-danger text-white">
+                    <i class="fas fa-shield-virus"></i>
+                </div>
+                <h4 class="font-black text-danger mb-3">SOS Emergency</h4>
+                <p class="text-muted mb-4 small fw-medium">Instantly notify your trusted contacts if you are in danger. One-tap response.</p>
+                <a href="{% url 'sos' %}" class="btn btn-danger btn-premium w-100 shadow-lg position-relative" style="z-index: 2;">
+                    Emergency Hub
+                </a>
+                <i class="fas fa-radiation watermark-icon text-danger"></i>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="glass-card p-4 d-flex flex-column flex-md-row align-items-center justify-content-between border-primary-subtle shadow-sm bg-white">
+        <div class="d-flex align-items-center mb-3 mb-md-0">
+            <div class="bg-navy text-white me-4 rounded-circle d-flex align-items-center justify-content-center shadow-lg" style="width: 56px; height: 56px;">
+                <i class="fas fa-user-shield"></i>
+            </div>
+            <div>
+                <h6 class="mb-0 font-black text-navy text-uppercase tracking-widest" style="font-size: 0.7rem;">Security Protocol</h6>
+                <p class="small text-muted mb-0 fw-bold">Manage your "Safety Circle" contacts and preferences.</p>
+            </div>
+        </div>
+        <a href="{% url 'contacts' %}" class="btn btn-white border font-black px-4 py-2 rounded-pill hover-shadow transition-all" style="font-size: 0.8rem;">
+            Manage Circle <i class="fas fa-users ms-2"></i>
+        </a>
+    </div>
+
+</div>
+{% endblock %}

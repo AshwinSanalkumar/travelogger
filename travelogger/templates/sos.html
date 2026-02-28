@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+        <div class="col-md-6 col-lg-5 text-center">
+            
+            <div class="glass-card p-5 border-0 shadow-lg position-relative overflow-hidden" 
+                 style="background: white; border-radius: 30px;">
+                
+                <div class="mb-4">
+                    <div class="sos-icon-wrapper">
+                        <i class="fas fa-bullhorn text-danger display-4 animate-pulse"></i>
+                    </div>
+                </div>
+
+                <h1 class="fw-800 text-navy mb-2">Emergency SOS</h1>
+                <p class="text-muted mb-4 px-3">
+                    Clicking the button below will send your <strong>live location</strong> and account details to our safety dispatch and your emergency contacts.
+                </p>
+
+                <form method="POST" id="sosForm">
+                    {% csrf_token %}
+                    
+                    <input type="hidden" name="lat" id="lat">
+                    <input type="hidden" name="lon" id="lon">
+
+                    <div class="d-grid gap-3 justify-content-center">
+                        <button type="submit" id="sosBtn" class="sos-trigger-btn" disabled>
+                            <span id="btnText">INITIALIZING GPS...</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div id="locationStatus" class="mt-4 badge rounded-pill bg-light text-muted border px-3 py-2">
+                    <i class="fas fa-location-arrow me-1"></i> Waiting for coordinates...
+                </div>
+
+            </div>
+
+            <p class="mt-4 text-muted small">
+                <i class="fas fa-info-circle me-1"></i> 
+                Misuse of the SOS system may result in account suspension.
+            </p>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Pulse Animation for the Icon */
+    .animate-pulse {
+        animation: pulse-red 2s infinite;
+    }
+
+    @keyframes pulse-red {
+        0% { transform: scale(0.95); opacity: 0.8; }
+        50% { transform: scale(1.05); opacity: 1; }
+        100% { transform: scale(0.95); opacity: 0.8; }
+    }
+
+    /* The Large SOS Button */
+    .sos-trigger-btn {
+        background: #e74c3c;
+        color: white;
+        border: 8px solid #f9d9d5;
+        width: 180px;
+        height: 180px;
+        border-radius: 50%;
+        font-size: 1.1rem;
+        font-weight: 800;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 25px rgba(231, 76, 60, 0.3);
+    }
+
+    .sos-trigger-btn:hover:not([disabled]) {
+        background: #c0392b;
+        transform: scale(1.05);
+        box-shadow: 0 15px 30px rgba(231, 76, 60, 0.5);
+        border-color: #f5b7b1;
+    }
+
+    .sos-trigger-btn:disabled {
+        background: #94a3b8;
+        border-color: #e2e8f0;
+        cursor: not-allowed;
+    }
+
+    .sos-icon-wrapper {
+        width: 100px;
+        height: 100px;
+        background: #fff5f5;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1rem;
+    }
+</style>
+
+<script>
+    /**
+     * Browser Geolocation Logic
+     * Automatically captures lat/lon and enables the button
+     */
+    document.addEventListener("DOMContentLoaded", function() {
+        const latInput = document.getElementById('lat');
+        const lonInput = document.getElementById('lon');
+        const sosBtn = document.getElementById('sosBtn');
+        const btnText = document.getElementById('btnText');
+        const statusBadge = document.getElementById('locationStatus');
+
+        if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    // Success: Set values and enable button
+                    latInput.value = position.coords.latitude;
+                    lonInput.value = position.coords.longitude;
+                    
+                    btnText.innerText = "SEND SOS";
+                    sosBtn.disabled = false;
+                    statusBadge.classList.replace('bg-light', 'bg-success-subtle');
+                    statusBadge.classList.replace('text-muted', 'text-success');
+                    statusBadge.innerHTML = '<i class="fas fa-check-circle me-1"></i> GPS Coordinates Locked';
+                },
+                function(error) {
+                    // Error: Allow sending without GPS
+                    console.warn("Geolocation Error: ", error.message);
+                    btnText.innerText = "SEND SOS (NO GPS)";
+                    sosBtn.disabled = false;
+                    statusBadge.classList.replace('bg-light', 'bg-warning-subtle');
+                    statusBadge.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i> GPS Unavailable';
+                },
+                { enableHighAccuracy: true, timeout: 5000 }
+            );
+        } else {
+            // Browser doesn't support geolocation
+            btnText.innerText = "SEND SOS";
+            sosBtn.disabled = false;
+            statusBadge.innerHTML = '<i class="fas fa-times-circle me-1"></i> GPS Not Supported';
+        }
+    });
+</script>
+{% endblock %}

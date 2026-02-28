@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* --- Workzzo Core Design Language --- */
+    .profile-container {
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+
+    .workzzo-card {
+        background: #ffffff;
+        border: 1px solid #eef2f6;
+        border-radius: 24px;
+        padding: 3rem;
+        box-shadow: 0 10px 30px -5px rgba(0,0,0,0.02);
+        margin-bottom: 2rem;
+    }
+
+    /* Profile Header Section */
+    .user-identity-header {
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+        margin-bottom: 4rem;
+        padding-bottom: 3rem;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .profile-avatar-main {
+        width: 110px;
+        height: 110px;
+        border-radius: 30px;
+        object-fit: cover;
+        border: 4px solid #fff;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    }
+
+    /* Form Styling */
+    .workzzo-label {
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #94a3b8;
+        margin-bottom: 12px;
+        display: block;
+    }
+
+    .workzzo-input-field {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 14px;
+        padding: 14px 18px;
+        font-weight: 600;
+        color: #1e293b;
+        transition: all 0.2s ease;
+    }
+
+    .workzzo-input-field:focus {
+        background: #fff !important;
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.05) !important;
+    }
+
+    .readonly-box {
+        padding: 14px 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    /* Action Buttons */
+    .btn-workzzo-primary {
+        background: #0f172a;
+        color: #fff;
+        border-radius: 12px;
+        padding: 12px 24px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        border: none;
+        transition: 0.2s;
+    }
+
+    .btn-workzzo-primary:hover {
+        background: #2563eb;
+        transform: translateY(-2px);
+    }
+
+    .btn-workzzo-outline {
+        background: transparent;
+        border: 1px solid #e2e8f0;
+        color: #64748b;
+        border-radius: 12px;
+        padding: 10px 20px;
+        font-weight: 700;
+        font-size: 0.85rem;
+        transition: 0.2s;
+    }
+
+    .btn-workzzo-outline:hover {
+        background: #f8fafc;
+        color: #0f172a;
+    }
+</style>
+
+<div class="profile-container animate__animated animate__fadeIn">
+    
+    <div class="workzzo-card">
+        <div class="user-identity-header">
+            <img src="https://ui-avatars.com/api/?name={{ user.username }}&background=f1f5f9&color=2563eb&size=200&bold=true" 
+                 class="profile-avatar-main">
+            <div>
+                <h2 class="fw-900 text-navy mb-1">{{ user.first_name }} {{ user.last_name }}</h2>
+                <p class="text-muted fw-bold mb-0">{{ user.email }}</p>
+                <div class="mt-2">
+                    <span class="badge bg-light text-primary border rounded-pill px-3 py-2 fw-bold" style="font-size: 10px;">
+                        PLATFORM OPERATOR
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <label class="workzzo-label">First Name</label>
+                    <div id="view-fn" class="readonly-box">{{ user.first_name|default:"Not Set" }}</div>
+                    <input type="text" name="first_name" id="edit-fn" class="form-control workzzo-input-field d-none" value="{{ user.first_name }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="workzzo-label">Last Name</label>
+                    <div id="view-ln" class="readonly-box">{{ user.last_name|default:"Not Set" }}</div>
+                    <input type="text" name="last_name" id="edit-ln" class="form-control workzzo-input-field d-none" value="{{ user.last_name }}">
+                </div>
+
+                <div class="col-12 mt-4">
+                    <div id="action-area">
+                        <button type="button" onclick="toggleEdit(true)" id="edit-trigger" class="btn btn-workzzo-outline">
+                            Edit Profile Details
+                        </button>
+                    </div>
+                    <div id="save-area" class="d-none">
+                        <button type="submit" class="btn btn-workzzo-primary">Save Changes</button>
+                        <button type="button" onclick="toggleEdit(false)" class="btn btn-link text-muted fw-bold text-decoration-none ms-3">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="workzzo-card">
+        <h5 class="fw-900 text-navy mb-4">Security & Access</h5>
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="change_password" value="1">
+            <div class="row g-4">
+                {% for field in password_form %}
+                <div class="col-md-4">
+                    <label class="workzzo-label">{{ field.label }}</label>
+                    <input type="password" name="{{ field.name }}" class="form-control workzzo-input-field" placeholder="••••••••" required>
+                </div>
+                {% endfor %}
+                <div class="col-12">
+                    <button type="submit" class="btn btn-workzzo-primary px-5">Update Password</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+</div>
+
+<script>
+    function toggleEdit(isEditing) {
+        const viewElements = ['view-fn', 'view-ln', 'edit-trigger'];
+        const editElements = ['edit-fn', 'edit-ln', 'save-area'];
+
+        viewElements.forEach(id => {
+            document.getElementById(id).classList.toggle('d-none', isEditing);
+        });
+        editElements.forEach(id => {
+            document.getElementById(id).classList.toggle('d-none', !isEditing);
+        });
+    }
+</script>
+{% endblock %}

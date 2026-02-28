@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* --- Workzzo Design Language --- */
+    :root {
+        --workzzo-blue: #2563eb;
+        --workzzo-navy: #0f172a;
+        --workzzo-bg: #ffffff;
+        --workzzo-glass: rgba(255, 255, 255, 0.7);
+    }
+
+    body {
+        background-color: #f8fafc; /* Very light grey-blue background */
+    }
+
+    /* --- Sophisticated Search Bar --- */
+    .search-wrapper {
+        max-width: 580px;
+        margin: 4rem auto;
+        position: relative;
+    }
+
+    .premium-input-group {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 1.5rem;
+        padding: 10px;
+        display: flex;
+        align-items: center;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+    }
+
+    .premium-input-group:focus-within {
+        border-color: var(--workzzo-blue);
+        box-shadow: 0 20px 40px -12px rgba(37, 99, 235, 0.12);
+        transform: translateY(-2px);
+    }
+
+    .premium-input {
+        border: none !important;
+        font-weight: 600;
+        font-size: 1rem;
+        color: var(--workzzo-navy);
+        background: transparent;
+    }
+
+    .btn-workzzo {
+        background: var(--workzzo-navy);
+        color: white;
+        border-radius: 1.1rem;
+        padding: 12px 25px;
+        font-weight: 800;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        transition: all 0.2s;
+        border: none;
+    }
+
+    .btn-workzzo:hover {
+        background: #000;
+        transform: scale(1.03);
+    }
+
+    /* --- The Weather Dashboard Card --- */
+    .weather-card {
+        background: var(--workzzo-glass);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        border-radius: 3rem;
+        padding: 0;
+        overflow: hidden;
+        box-shadow: 0 40px 100px -20px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Left Panel: Hero Data */
+    .weather-main-panel {
+        padding: 5rem 4rem;
+        background: white;
+        border-right: 1px solid #f1f5f9;
+        text-align: center;
+    }
+
+    .city-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 16px;
+        background: #eff6ff;
+        color: var(--workzzo-blue);
+        border-radius: 100px;
+        font-size: 11px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 2rem;
+    }
+
+    .temp-large {
+        font-size: 8rem;
+        font-weight: 900;
+        color: var(--workzzo-navy);
+        letter-spacing: -0.06em;
+        line-height: 0.8;
+        margin-bottom: 1rem;
+    }
+
+    .weather-desc {
+        font-weight: 800;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        font-size: 0.85rem;
+    }
+
+    /* Right Panel: Metrics Grid */
+    .weather-metrics-panel {
+        padding: 5rem 4rem;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3rem;
+    }
+
+    .metric-cell {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .metric-label {
+        font-size: 10px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        color: #94a3b8;
+        margin-bottom: 10px;
+    }
+
+    .metric-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--workzzo-navy);
+    }
+
+    .metric-icon-box {
+        width: 40px;
+        height: 40px;
+        background: #f8fafc;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1rem;
+        color: var(--workzzo-blue);
+        font-size: 1rem;
+    }
+
+    /* Animations */
+    .animate-up {
+        animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+<div class="container pb-5">
+    <div class="search-wrapper">
+        <div class="text-center mb-4">
+            <h1 class="fw-900 text-navy tracking-tight mb-2">Weather </h1>
+            <p class="text-muted fw-bold small">Monitor atmospheric conditions across your global safety nodes.</p>
+        </div>
+        <form method="POST" class="premium-input-group">
+            {% csrf_token %}
+            <div class="ps-3 text-muted"><i class="fas fa-search"></i></div>
+            <input type="text" name="city" class="form-control premium-input shadow-none" 
+                   placeholder="Enter target city..." required>
+            <button type="submit" class="btn-workzzo shadow-sm">Query</button>
+        </form>
+    </div>
+
+    {% if weather and not weather.error %}
+    <div class="row justify-content-center">
+        <div class="col-lg-11 col-xl-10">
+            <div class="weather-card animate-up">
+                <div class="row g-0">
+                    <div class="col-lg-5 weather-main-panel">
+                        <div class="city-badge">
+                            <i class="fas fa-location-dot"></i> {{ weather.city }}
+                        </div>
+                        <h2 class="temp-large">{{ weather.temperature }}°</h2>
+                        <p class="weather-desc mb-0">{{ weather.condition }}</p>
+                        <div class="mt-5 pt-4 border-top border-light">
+                            <i class="fas {% if 'Cloud' in weather.condition %}fa-cloud-sun{% elif 'Rain' in weather.condition %}fa-cloud-showers-heavy{% else %}fa-sun{% endif %} display-4 text-primary opacity-25"></i>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-7 weather-metrics-panel">
+                        <div class="metric-cell">
+                            <div class="metric-icon-box"><i class="fas fa-droplet"></i></div>
+                            <span class="metric-label">Humidity</span>
+                            <div class="metric-value">{{ weather.humidity }}%</div>
+                        </div>
+                        <div class="metric-cell">
+                            <div class="metric-icon-box"><i class="fas fa-wind"></i></div>
+                            <span class="metric-label">Wind Speed</span>
+                            <div class="metric-value">{{ weather.wind_speed|default:"12" }} <small class="fs-6 opacity-50">km/h</small></div>
+                        </div>
+                        <div class="metric-cell">
+                            <div class="metric-icon-box"><i class="fas fa-gauge-high"></i></div>
+                            <span class="metric-label">Air Pressure</span>
+                            <div class="metric-value">1012 <small class="fs-6 opacity-50">hPa</small></div>
+                        </div>
+                        <div class="metric-cell">
+                            <div class="metric-icon-box"><i class="fas fa-eye"></i></div>
+                            <span class="metric-label">Visibility</span>
+                            <div class="metric-value">10.0 <small class="fs-6 opacity-50">km</small></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5 opacity-25 animate-up">
+        <i class="fas fa-satellite-dish display-1 mb-4"></i>
+        <h6 class="fw-900 tracking-widest text-uppercase">Awaiting Node Data Input</h6>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

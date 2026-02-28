@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* --- Workzzo Management Interface --- */
+    .management-header {
+        margin-bottom: 3rem;
+    }
+
+    /* Form Card Styling */
+    .form-container {
+        position: sticky;
+        top: 100px;
+    }
+
+    .premium-form-card {
+        background: white;
+        border: 1px solid #f1f5f9;
+        border-radius: 2rem;
+        box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.04);
+        transition: all 0.3s ease;
+    }
+
+    .form-label-custom {
+        font-size: 10px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #94a3b8;
+        margin-bottom: 8px;
+    }
+
+    .workzzo-input {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 15px;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .workzzo-input:focus {
+        background: white;
+        border-color: var(--blue-600);
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+    }
+
+    /* Contact Card Styling */
+    .contact-card {
+        background: white;
+        border: 1px solid #f1f5f9;
+        border-radius: 1.5rem;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .contact-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 30px -10px rgba(0,0,0,0.05);
+        border-color: #e2e8f0;
+    }
+
+    .avatar-placeholder {
+        width: 45px;
+        height: 45px;
+        background: #eff6ff;
+        color: #2563eb;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+    }
+
+    .action-btn {
+        width: 35px;
+        height: 35px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: 0.2s;
+        border: none;
+    }
+
+    .btn-edit-light { background: #f1f5f9; color: #475569; }
+    .btn-edit-light:hover { background: #e2e8f0; color: #0f172a; }
+
+    .btn-delete-light { background: #fff1f2; color: #e11d48; }
+    .btn-delete-light:hover { background: #ffe4e6; }
+</style>
+
+<div class="management-header text-center text-md-start">
+    <h1 class="font-black text-navy tracking-tight display-5 mb-2">Safety Circle</h1>
+    <p class="text-muted fw-bold">Manage your emergency responders and trusted network.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4 form-container">
+        <div class="premium-form-card p-4">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="bg-primary bg-opacity-10 p-2 rounded-3">
+                    <i class="fas fa-user-plus text-primary"></i>
+                </div>
+                <h5 class="font-black mb-0" id="form-title">Add Contact</h5>
+            </div>
+            
+            <form method="POST" id="contact-form">
+                {% csrf_token %}
+                <input type="hidden" name="contact_id" id="contact_id">
+                
+                <div class="mb-3">
+                    <label class="form-label-custom">Full Name</label>
+                    <input type="text" name="name" id="id_name" class="form-control workzzo-input shadow-none" placeholder="Name .." required>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label-custom">Relationship</label>
+                    <input type="text" name="relationship" id="id_rel" class="form-control workzzo-input shadow-none" placeholder="e.g. Spouse / Brother">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label-custom">Phone Number</label>
+                    <input type="text" name="phone" id="id_phone" class="form-control workzzo-input shadow-none" placeholder="+91 7855..." required>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label-custom">Email Address</label>
+                    <input type="email" name="email" id="id_email" class="form-control workzzo-input shadow-none" placeholder="contact@email.com" required>
+                </div>
+                
+                <button type="submit" id="submit-btn" class="btn btn-navy w-100 py-3 shadow-sm mb-2">Save to Circle</button>
+                <button type="button" id="cancel-btn" class="btn btn-light w-100 py-2 d-none fw-bold text-muted rounded-3" onclick="resetForm()">Cancel Editing</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="row g-3">
+            {% for c in contacts %}
+            <div class="col-md-6 animate__animated animate__fadeInUp">
+                <div class="contact-card">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="avatar-placeholder">
+                                {{ c.name|slice:":1"|upper }}
+                            </div>
+                            <div>
+                                <h6 class="font-black mb-0">{{ c.name }}</h6>
+                                <span class="badge bg-primary bg-opacity-10 text-primary small rounded-pill fw-bold" style="font-size: 10px;">{{ c.relationship|default:"TRUSTED"|upper }}</span>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <button class="action-btn btn-edit-light" 
+                                onclick="editContact('{{ c.id }}', '{{ c.name|escapejs }}', '{{ c.phone|escapejs }}', '{{ c.email|escapejs }}', '{{ c.relationship|escapejs }}')">
+                                <i class="fas fa-pen-nib"></i>
+                            </button>
+                            <a href="{% url 'delete_contact' c.id %}" class="action-btn btn-delete-light" 
+                               onclick="return confirm('Remove from circle?')">
+                                <i class="fas fa-user-minus"></i>
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="pt-3 border-top border-light">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="fas fa-phone text-muted small" style="width: 15px;"></i>
+                            <span class="small fw-bold text-dark">{{ c.phone }}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-envelope text-muted small" style="width: 15px;"></i>
+                            <span class="small fw-bold text-muted">{{ c.email }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center py-5 opacity-50">
+                <div class="bg-light p-4 rounded-circle d-inline-block mb-3">
+                    <i class="fas fa-users-slash display-4"></i>
+                </div>
+                <h6 class="font-black tracking-widest text-uppercase">No Responders Found</h6>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function editContact(id, name, phone, email, rel) {
+        // Smoothly change Form to Edit Mode
+        document.getElementById('form-title').innerText = "Update Member";
+        document.getElementById('submit-btn').innerText = "Sync Changes";
+        document.getElementById('submit-btn').classList.remove('btn-navy');
+        document.getElementById('submit-btn').classList.add('btn-primary');
+        document.getElementById('cancel-btn').classList.remove('d-none');
+
+        // Fill Form Fields
+        document.getElementById('contact_id').value = id;
+        document.getElementById('id_name').value = name;
+        document.getElementById('id_phone').value = phone;
+        document.getElementById('id_email').value = email;
+        document.getElementById('id_rel').value = rel;
+
+        // Visual feedback
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        document.querySelector('.premium-form-card').style.borderColor = 'var(--blue-600)';
+    }
+
+    function resetForm() {
+        document.getElementById('contact-form').reset();
+        document.getElementById('contact_id').value = "";
+        document.getElementById('form-title').innerText = "Add Contact";
+        document.getElementById('submit-btn').innerText = "Save to Circle";
+        document.getElementById('submit-btn').classList.add('btn-navy');
+        document.getElementById('submit-btn').classList.remove('btn-primary');
+        document.getElementById('cancel-btn').classList.add('d-none');
+        document.querySelector('.premium-form-card').style.borderColor = '#f1f5f9';
+    }
+</script>
+{% endblock %}

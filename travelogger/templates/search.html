@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* --- Search Command --- */
+    .cmd-input-container {
+        background: #ffffff;
+        border: 1px solid #f1f5f9;
+        border-radius: 2rem;
+        padding: 10px;
+        box-shadow: 0 10px 40px -10px rgba(0,0,0,0.05);
+        display: flex;
+        align-items: center;
+        max-width: 600px;
+        margin: 0 auto 4rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .cmd-input-container:focus-within {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 50px -12px rgba(37, 99, 235, 0.15);
+        border-color: var(--blue-600);
+    }
+
+    .cmd-input {
+        border: none !important;
+        font-weight: 700;
+        font-size: 1.1rem;
+        padding-left: 1.5rem;
+        color: var(--slate-900);
+    }
+
+    .btn-execute {
+        background: var(--slate-900);
+        color: white;
+        border-radius: 1.5rem;
+        padding: 12px 30px;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        transition: all 0.2s;
+    }
+
+    /* --- Boarding Pass v2 --- */
+    .pass-container {
+        background: white;
+        border-radius: 3rem;
+        border: 1px solid #f1f5f9;
+        overflow: hidden;
+        box-shadow: 0 40px 100px -20px rgba(15, 23, 42, 0.08);
+    }
+
+    .pass-header {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        padding: 3rem;
+        color: white;
+        position: relative;
+    }
+
+    .airline-logo-box {
+        width: 60px;
+        height: 60px;
+        background: rgba(255,255,255,0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+
+    .code-large {
+        font-size: 5rem;
+        font-weight: 900;
+        letter-spacing: -0.06em;
+        margin-bottom: 0;
+        line-height: 0.9;
+    }
+
+    /* Route Path Animation */
+    .route-visual {
+        position: relative;
+        flex: 1;
+        padding: 0 3rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .route-line {
+        height: 2px;
+        flex: 1;
+        background: repeating-linear-gradient(to right, #e2e8f0 0, #e2e8f0 10px, transparent 10px, transparent 20px);
+    }
+
+    .plane-pulse {
+        width: 44px;
+        height: 44px;
+        background: #2563eb;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.1);
+        animation: fly 3s infinite ease-in-out;
+    }
+
+    @keyframes fly {
+        0%, 100% { transform: translate(-50%, -2px); }
+        50% { transform: translate(-50%, 2px); }
+    }
+
+    .intel-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 2rem;
+        padding: 3rem;
+        background: #fdfdfe;
+    }
+
+    .intel-item {
+        border-left: 2px solid #f1f5f9;
+        padding-left: 1.5rem;
+    }
+
+    .intel-label {
+        font-size: 10px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        color: #94a3b8;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .intel-value {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--slate-900);
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12 text-center mt-4">
+        <h1 class="font-black text-navy tracking-tight mb-4 display-5">Identify Flight.</h1>
+        <form method="GET" class="cmd-input-container">
+            <input type="text" name="flight_iata" class="form-control cmd-input shadow-none" 
+                   placeholder="Enter IATA Code (ex: QR102)" value="{{ request.GET.flight_iata|default:'' }}">
+            <button type="submit" class="btn btn-execute">Track Signal</button>
+        </form>
+    </div>
+
+    {% if flight %}
+    <div class="col-lg-11 animate__animated animate__fadeIn">
+        <div class="pass-container">
+            <div class="pass-header d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-4">
+                    <div class="airline-logo-box">
+                        <i class="fas fa-plane-up"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-black mb-0">{{ flight.airline.name }}</h4>
+                        <span class="opacity-50 small fw-bold tracking-widest text-uppercase">{{ flight.flight.iata }} • {{ flight.flight_date }}</span>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="badge bg-white text-dark rounded-pill px-4 py-2 font-black" style="font-size: 11px;">
+                        <i class="fas fa-satellite-dish text-primary me-2 animate-pulse"></i>{{ flight.flight_status|upper }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 d-flex align-items-center justify-content-between flex-column flex-md-row border-bottom">
+                <div class="text-center text-md-start">
+                    <p class="intel-label">Origin Airport</p>
+                    <h2 class="code-large text-navy">{{ flight.departure.iata }}</h2>
+                    <p class="text-muted fw-bold small mb-0">{{ flight.departure.airport|truncatechars:25 }}</p>
+                </div>
+
+                <div class="route-visual my-5 my-md-0">
+                    <div class="route-line"></div>
+                    <div class="plane-pulse">
+                        <i class="fas fa-plane"></i>
+                    </div>
+                </div>
+
+                <div class="text-center text-md-end">
+                    <p class="intel-label">Destination</p>
+                    <h2 class="code-large text-navy">{{ flight.arrival.iata }}</h2>
+                    <p class="text-muted fw-bold small mb-0">{{ flight.arrival.airport|truncatechars:25 }}</p>
+                </div>
+            </div>
+
+            <div class="intel-grid">
+                <div class="intel-item">
+                    <span class="intel-label">Scheduled Takeoff</span>
+                    <div class="intel-value">{{ flight.departure.scheduled|slice:"11:16" }}</div>
+                </div>
+                <div class="intel-item">
+                    <span class="intel-label">Gate / Terminal</span>
+                    <div class="intel-value">{{ flight.departure.gate|default:"--" }} / {{ flight.departure.terminal|default:"--" }}</div>
+                </div>
+                <div class="intel-item">
+                    <span class="intel-label">Est. Arrival</span>
+                    <div class="intel-value text-primary">{{ flight.arrival.estimated|slice:"11:16" }}</div>
+                </div>
+                <div class="intel-item">
+                    <span class="intel-label">Baggage Belt</span>
+                    <div class="intel-value">{{ flight.arrival.baggage|default:"TBA" }}</div>
+                </div>
+                <div class="intel-item">
+                    <span class="intel-label">Live Delay</span>
+                    <div class="intel-value {% if flight.departure.delay > 0 %}text-danger{% else %}text-success{% endif %}">
+                        {{ flight.departure.delay|default:"0" }}m
+                    </div>
+                </div>
+                <div class="intel-item">
+                    <span class="intel-label">Aircraft</span>
+                    <div class="intel-value">{{ flight.aircraft.registration|default:"N/A" }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
